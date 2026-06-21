@@ -1,11 +1,10 @@
 """Configuration and theme using dataclasses."""
 
 from dataclasses import dataclass
-from typing import Set
 import psutil
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=False)  # Changed to False to allow runtime updates
 class MonitorConfig:
     poll_sec: int = 30
     window: int = 120
@@ -13,19 +12,25 @@ class MonitorConfig:
     z_thresh: float = 2.5
     min_samples: int = 10
     num_cores: int = psutil.cpu_count(logical=True) or 1
-    ignore_procs: Set[str] = frozenset({"system idle process", "interrupts", "dpcs"})
+    ignore_procs: tuple = ("system idle process", "interrupts", "dpcs")
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=False)
 class DatabaseConfig:
     file: str = "metrics.db"
     max_records: int = 25000
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=False)
 class AppConfig:
-    monitor: MonitorConfig = MonitorConfig()
-    database: DatabaseConfig = DatabaseConfig()
+    monitor: MonitorConfig = None
+    database: DatabaseConfig = None
+
+    def __post_init__(self):
+        if self.monitor is None:
+            self.monitor = MonitorConfig()
+        if self.database is None:
+            self.database = DatabaseConfig()
 
 
 CONFIG = AppConfig()
